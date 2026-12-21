@@ -94,6 +94,7 @@ export default function TransactionList({ user, categories, periods, accounts = 
   const [typeFilter, setTypeFilter] = useState<'semua' | 'pemasukan' | 'pengeluaran' | 'transfer'>('semua');
   const [selectedAttachmentUrl, setSelectedAttachmentUrl] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState('semua');
+  const [accountFilter, setAccountFilter] = useState('semua');
   const [periodFilter, setPeriodFilter] = useState('semua');
   const [transactionToDelete, setTransactionToDelete] = useState<{ id: string, targetBtn: HTMLElement, isLastInGroup: boolean } | null>(null);
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
@@ -148,6 +149,12 @@ export default function TransactionList({ user, categories, periods, accounts = 
     if (categoryFilter !== 'semua') {
       filtered = filtered.filter(t => t.category === categoryFilter || (t as any).categoryId === categoryFilter);
     }
+
+    if (accountFilter !== 'semua') {
+      filtered = filtered.filter(
+        t => String(t.accountId || '') === String(accountFilter) || String(t.destinationAccountId || '') === String(accountFilter)
+      );
+    }
     
     if (periodFilter !== 'semua') {
       filtered = filtered.filter(t => t.periodId === periodFilter);
@@ -162,7 +169,7 @@ export default function TransactionList({ user, categories, periods, accounts = 
     }
     
     return filtered;
-  }, [localTransactions, typeFilter, categoryFilter, periodFilter, searchTerm]);
+  }, [localTransactions, typeFilter, categoryFilter, accountFilter, periodFilter, searchTerm]);
 
   // Extract unique categories currently used in transactions to populate filter dropdown
   const uniqueCategoriesUsed = useMemo(() => {
@@ -389,11 +396,12 @@ export default function TransactionList({ user, categories, periods, accounts = 
             <Filter size={14} />
             {t('transactions.filter_and_search')}
           </div>
-          {(typeFilter !== 'semua' || categoryFilter !== 'semua' || periodFilter !== 'semua') && (
+          {(typeFilter !== 'semua' || categoryFilter !== 'semua' || accountFilter !== 'semua' || periodFilter !== 'semua') && (
             <button
               onClick={() => {
                 setTypeFilter('semua');
                 setCategoryFilter('semua');
+                setAccountFilter('semua');
                 setPeriodFilter('semua');
                 setSearchTerm('');
               }}
@@ -404,7 +412,7 @@ export default function TransactionList({ user, categories, periods, accounts = 
             </button>
           )}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
         {/* Search */}
         <div className="relative">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
@@ -441,6 +449,20 @@ export default function TransactionList({ user, categories, periods, accounts = 
             options={[
               { value: 'semua', label: t('transactions.all_categories') },
               ...uniqueCategoriesUsed.map(cat => ({ value: cat, label: cat }))
+            ]}
+          />
+        </div>
+
+        {/* Source of Funds Filter */}
+        <div>
+          <CustomSelect
+            value={accountFilter}
+            onChange={(val) => setAccountFilter(val)}
+            options={[
+              { value: 'semua', label: t('transactions.all_accounts') },
+              ...accounts
+                .filter(a => a.isActive !== false)
+                .map(a => ({ value: String(a.id), label: a.accountName }))
             ]}
           />
         </div>
